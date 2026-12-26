@@ -50,7 +50,7 @@ import {
   RetrievedSource,
 } from './types/doc';
 
-const STORAGE_KEY = 'day-01-doc-chat:v2';
+const STORAGE_KEY = 'day-01-doc-chat:v3';
 
 type ThemePreset = 'paper' | 'warm' | 'slate';
 
@@ -986,9 +986,9 @@ export function App(): React.ReactElement {
 
                 <div className="mt-8 space-y-2">
                   {[
-                    'What are the three tracks in my notes?',
-                    'Which Ollama models are installed locally?',
-                    'How does the RAG pipeline score chunks?',
+                    'Which file formats can I upload to DocChat?',
+                    'How do clickable citations work in this app?',
+                    'What is the difference between 3D Flow and Graph?',
                   ].map((prompt, idx) => (
                     <motion.button
                       key={prompt}

@@ -72,7 +72,7 @@ export const ProviderDropdown: React.FC<ProviderDropdownProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.97 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className={`absolute left-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border p-1.5 backdrop-blur-2xl sm:left-auto sm:right-0 ${
+            className={`absolute left-0 z-[80] mt-2 w-60 overflow-hidden rounded-2xl border p-1.5 backdrop-blur-2xl ${
               dark
                 ? 'border-white/[0.14] bg-[#0D1322]/95 text-slate-100 shadow-[0_18px_48px_rgba(0,0,0,0.65)]'
                 : 'border-slate-200 bg-white/95 text-slate-900 shadow-[0_16px_40px_rgba(15,23,42,0.16)]'

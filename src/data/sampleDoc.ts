@@ -1,26 +1,24 @@
 import { chunkText } from '../lib/rag';
 import { LocalDocument } from '../types/doc';
 
-const SAMPLE_CONTENT = `# 30-Day AI Roadmap — Study Notes
+const SAMPLE_CONTENT = `# DocChat — Quick Start Guide
 
-## The Three Tracks
-1. AI Apps & RAG (Days 01–10): AnythingLLM, Open WebUI, Resume-Matcher, Meetily, Khoj, WrenAI, GraphRAG, LightRAG, RAGFlow, Deep Research.
-2. AI Agents (Days 11–25): GPT-Researcher, STORM, Social Media Agent, AI Hedge Fund, TradingAgents, RealtimeVoiceChat, DBHub (MCP), PR-Agent, Aider, Open-Lovable, MoneyPrinterTurbo, Paper2Code, AI-Scientist, DeerFlow, OpenHands.
-3. From Scratch (Days 26–30): LLMs-from-scratch, llm.c, Open-R1, nano-vllm, nanochat.
+## Supported Inputs
+- **PDF & Text Uploads:** Drop or select .pdf, .md, .txt, .csv, or .json files directly in the Library panel.
+- **Website URLs:** Click URL to extract readable content from any public webpage automatically.
+- **Pasted Notes:** Click Paste to save meeting notes, documentation snippets, or drafts right into your library.
 
-## Local Ollama Models Installed
-- qwen3.5:4b (default model for Day 01 DocChat)
-- qwen3.5:4b-omb-64k (extended 64k context variant)
-- medgemma2:e4b (medical domain model)
-- nemotron-3.5-bolt:e2b (compact fast model)
+## Smart Citation Retrieval
+Every question splits your documents into overlapping chunks, ranks the most relevant passages using TF-IDF cosine similarity, and cites exact source passages inline with clickable [S1]–[S4] chips. Click any chip to inspect the highlighted excerpt in the Source Inspector.
 
-## RAG Architecture Notes
-Every query follows four steps: split documents into overlapping chunks, score chunks with TF-IDF cosine similarity, pass the top 4 chunks into the system prompt, and cite sources inline with [S1]–[S4].`;
+## Interactive 3D Views
+- **3D Flow:** Open the interactive 5-layer pipeline explorer to inspect how indexing, retrieval, and model failover work together.
+- **Graph:** Open the continuous 3D Knowledge Constellation to explore how your documents connect through shared topics.`;
 
 export const INITIAL_DOCUMENTS: LocalDocument[] = [
   {
-    id: 'sample-roadmap-notes',
-    name: 'ai-roadmap-notes.md',
+    id: 'sample-welcome-guide',
+    name: 'welcome-guide.md',
     content: SAMPLE_CONTENT,
     chunkCount: chunkText(SAMPLE_CONTENT).length,
     charCount: SAMPLE_CONTENT.length,
