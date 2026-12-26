@@ -37,7 +37,6 @@ import { HighlightedExcerpt } from './components/HighlightedExcerpt';
 import { ProviderDropdown } from './components/ProviderDropdown';
 import { extractPdfText } from './lib/pdf';
 import { buildFollowUpQuestions } from './lib/followups';
-import { runCriticAgent, runPlannerAgent } from './lib/multiAgent';
 import {
   buildGroundedSystemPrompt,
   buildOfflineExtractiveAnswer,
@@ -527,8 +526,6 @@ export function App(): React.ReactElement {
       const fullContent = data.message?.content || 'No response returned.';
       const latencyMs = data.latencyMs ?? Math.round(performance.now() - started);
       const resolvedProvider = data.provider || providerToUse;
-      const plannerStep = runPlannerAgent(question, sources);
-      const verification = runCriticAgent(fullContent, sources, latencyMs, String(resolvedProvider));
       const msgId = `a-${Date.now()}`;
       setMessages((prev) => [
         ...prev,
@@ -540,8 +537,6 @@ export function App(): React.ReactElement {
           provider: resolvedProvider,
           model: data.model || selectedModel,
           latencyMs,
-          groundingScore: verification.groundingScore,
-          agentSteps: [plannerStep, ...verification.steps],
           createdAt: new Date().toISOString(),
         },
       ]);
@@ -921,7 +916,7 @@ export function App(): React.ReactElement {
               whileTap={{ scale: 0.96, y: 1 }}
               transition={{ type: 'spring', stiffness: 420, damping: 24 }}
               onClick={() => setShowLabModal(true)}
-              title="Open 10K Scale, Multi-Agent & Cost Lab"
+              title="Open 10K RAG Scale & Cost Lab"
               className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-b-2 px-2.5 py-1.5 text-xs font-medium transition-colors ${
                 dark
                   ? 'border-emerald-400/35 border-b-emerald-700/60 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
@@ -1127,22 +1122,6 @@ export function App(): React.ReactElement {
                           </div>
 
                           <div className="flex items-center gap-2">
-                            {msg.groundingScore !== undefined && (
-                              <span
-                                title={
-                                  msg.agentSteps
-                                    ?.map((s) => `${s.agent} (${s.durationMs}ms): ${s.summary}`)
-                                    .join('\n') || 'Verified by Planner → Synthesizer → Critic'
-                                }
-                                className={`hidden rounded-full border px-2 py-0.5 font-mono text-[10px] tabular-nums sm:inline-flex ${
-                                  msg.groundingScore >= 60
-                                    ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
-                                    : 'border-amber-400/35 bg-amber-500/15 text-amber-300'
-                                }`}
-                              >
-                                3-agent · {msg.groundingScore}%
-                              </span>
-                            )}
                             {msg.latencyMs !== undefined && (
                               <span className={`inline-flex items-center gap-1 font-mono text-[11px] tabular-nums ${t.subtle}`}>
                                 <Zap className="h-3 w-3" />

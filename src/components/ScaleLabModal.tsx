@@ -73,7 +73,7 @@ export const ScaleLabModal: React.FC<ScaleLabModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
-      aria-label="Scale, Multi-Agent & Cost Lab"
+      aria-label="RAG Scale & Cost Lab"
       onClick={onClose}
     >
       <motion.div
@@ -97,7 +97,7 @@ export const ScaleLabModal: React.FC<ScaleLabModalProps> = ({
               <Gauge className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold">Engineering Lab — 10K Scale, Multi-Agent & Cost</h2>
+              <h2 className="text-sm font-semibold">RAG Lab — 10K Scale & Cost</h2>
               <p className={`text-[11px] ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
                 Live BM25 inverted-index benchmark, token cost optimizer, and session telemetry
               </p>
@@ -266,15 +266,15 @@ export const ScaleLabModal: React.FC<ScaleLabModalProps> = ({
             </div>
           </section>
 
-          {/* 3. Live Session Multi-Agent Telemetry */}
+          {/* 3. Live RAG Session Telemetry */}
           <section className={`rounded-2xl border p-4 ${dark ? 'border-white/[0.1] bg-white/[0.03]' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              <h3 className="text-xs font-semibold">3. Live Session Telemetry (Multi-Agent Verification)</h3>
+              <h3 className="text-xs font-semibold">3. Live RAG Session Telemetry</h3>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2">
               <div className="rounded-xl border border-white/[0.08] bg-black/25 p-2.5">
-                <p className="text-[10px] text-slate-400">Verified Replies</p>
+                <p className="text-[10px] text-slate-400">Cited Replies</p>
                 <p className="font-mono text-sm font-semibold">{sessionStats.replies}</p>
               </div>
               <div className="rounded-xl border border-white/[0.08] bg-black/25 p-2.5">
@@ -287,7 +287,7 @@ export const ScaleLabModal: React.FC<ScaleLabModalProps> = ({
               </div>
             </div>
             <p className="mt-2.5 text-[11px] text-slate-400">
-              Every answer in DocChat now runs through the 3-agent trace: <strong>Planner</strong> (keyword decomposition & retrieval) → <strong>Synthesizer</strong> (live LLM answer) → <strong>Critic</strong> (citation verification & grounding score).
+              Tracks live RAG retrieval & generation metrics for this session across your indexed documents.
             </p>
           </section>
         </div>

@@ -36,13 +36,6 @@ export interface RetrievedSource {
   text: string;
 }
 
-export interface AgentTraceStep {
-  agent: 'Planner' | 'Synthesizer' | 'Critic';
-  durationMs: number;
-  summary: string;
-  status: 'ok' | 'warn';
-}
-
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -51,8 +44,6 @@ export interface ChatMessage {
   model?: string;
   provider?: ProviderId;
   latencyMs?: number;
-  groundingScore?: number;
-  agentSteps?: AgentTraceStep[];
   createdAt: string;
   error?: boolean;
 }
