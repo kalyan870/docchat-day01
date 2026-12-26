@@ -1,5 +1,33 @@
 const DEFAULT_GEMINI_MODEL = process.env.DEFAULT_GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const DEFAULT_OPENROUTER_MODEL = process.env.DEFAULT_OPENROUTER_MODEL || 'openai/gpt-4o-mini';
+const DEFAULT_OLLAMA_CLOUD_MODEL = process.env.DEFAULT_OLLAMA_CLOUD_MODEL || 'deepseek-v4.1-flash';
+
+async function callOllamaCloud(messages, model, apiKey) {
+  if (!apiKey) throw new Error('Ollama Cloud key not configured on server.');
+  const targetModel = model && model !== 'smart-failover' ? model : DEFAULT_OLLAMA_CLOUD_MODEL;
+  const resp = await fetch('https://ollama.com/api/chat', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: targetModel,
+      messages,
+      stream: false,
+    }),
+  });
+  if (!resp.ok) {
+    const t = await resp.text().catch(() => '');
+    throw new Error(`Ollama Cloud error (${resp.status}): ${t.slice(0, 180)}`);
+  }
+  const data = await resp.json();
+  return {
+    provider: 'ollama',
+    model: data.model || targetModel,
+    content: data?.message?.content || '',
+  };
+}
 
 async function callGemini(messages, model, apiKey) {
   if (!apiKey) throw new Error('Gemini key not configured on server.');
@@ -95,6 +123,13 @@ export default async function handler(req, res) {
           errors.push(`gemini: ${err.message}`);
         }
       }
+      if (!result && process.env.OLLAMA_API_KEY) {
+        try {
+          result = await callOllamaCloud(messages, '', process.env.OLLAMA_API_KEY);
+        } catch (err) {
+          errors.push(`ollama: ${err.message}`);
+        }
+      }
       if (!result && process.env.OPENROUTER_API_KEY) {
         try {
           result = await callOpenRouter(messages, '', process.env.OPENROUTER_API_KEY);
@@ -109,6 +144,8 @@ export default async function handler(req, res) {
       }
     } else if (provider === 'gemini') {
       result = await callGemini(messages, model, headerKey || process.env.GEMINI_API_KEY || '');
+    } else if (provider === 'ollama') {
+      result = await callOllamaCloud(messages, model, headerKey || process.env.OLLAMA_API_KEY || '');
     } else if (provider === 'openrouter') {
       result = await callOpenRouter(messages, model, headerKey || process.env.OPENROUTER_API_KEY || '');
     } else if (provider === 'openai') {

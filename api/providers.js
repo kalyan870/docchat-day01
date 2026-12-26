@@ -1,13 +1,14 @@
 export default function handler(req, res) {
   const hasGemini = Boolean(process.env.GEMINI_API_KEY);
   const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY);
+  const hasOllamaCloud = Boolean(process.env.OLLAMA_API_KEY);
   const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
 
   const providers = [
     {
       id: 'auto',
       label: 'Auto (Fastest Fallback)',
-      available: hasGemini || hasOpenRouter || hasOpenAI,
+      available: hasGemini || hasOllamaCloud || hasOpenRouter || hasOpenAI,
       requiresKey: false,
       models: ['smart-failover'],
       defaultModel: 'smart-failover',
@@ -21,6 +22,14 @@ export default function handler(req, res) {
       defaultModel: 'gemini-3.5-flash-lite',
     },
     {
+      id: 'ollama',
+      label: 'Ollama Cloud',
+      available: hasOllamaCloud,
+      requiresKey: true,
+      models: ['deepseek-v4.1-flash', 'gemma4:31b', 'kimi-k3', 'mimo-v2.6-flash'],
+      defaultModel: 'deepseek-v4.1-flash',
+    },
+    {
       id: 'openrouter',
       label: 'OpenRouter',
       available: hasOpenRouter,
@@ -32,14 +41,6 @@ export default function handler(req, res) {
         'openrouter/auto',
       ],
       defaultModel: 'openai/gpt-4o-mini',
-    },
-    {
-      id: 'ollama',
-      label: 'Ollama (Local)',
-      available: false,
-      requiresKey: false,
-      models: ['qwen3.5:4b'],
-      defaultModel: 'qwen3.5:4b',
     },
     {
       id: 'openai',

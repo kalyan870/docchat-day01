@@ -98,6 +98,21 @@ async function callOpenRouter(messages, model, apiKey, baseUrl = 'https://openro
   };
 }
 
+async function callOllamaCloud(messages, model, apiKey) {
+  const targetModel = model && model !== 'smart-failover' ? model : 'deepseek-v4.1-flash';
+  const resp = await fetch('https://ollama.com/api/chat', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({ model: targetModel, messages, stream: false }),
+  });
+  if (!resp.ok) throw new Error(`Ollama Cloud error (${resp.status})`);
+  const data = await resp.json();
+  return { provider: 'ollama', model: data.model || targetModel, content: data?.message?.content || '' };
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -113,20 +128,22 @@ export async function onRequest(context) {
       runtime: 'cloudflare-pages-functions',
       d1Bound: Boolean(env.DB),
       geminiConfigured: Boolean(env.GEMINI_API_KEY),
+      ollamaConfigured: Boolean(env.OLLAMA_API_KEY),
       openrouterConfigured: Boolean(env.OPENROUTER_API_KEY),
     });
   }
 
   if (subPath === 'providers' && request.method === 'GET') {
     const hasGemini = Boolean(env.GEMINI_API_KEY);
+    const hasOllamaCloud = Boolean(env.OLLAMA_API_KEY);
     const hasOpenRouter = Boolean(env.OPENROUTER_API_KEY);
     const hasOpenAI = Boolean(env.OPENAI_API_KEY);
     return jsonResponse({
       providers: [
-        { id: 'auto', label: 'Auto (Fastest Fallback)', available: hasGemini || hasOpenRouter || hasOpenAI, requiresKey: false, models: ['smart-failover'], defaultModel: 'smart-failover' },
+        { id: 'auto', label: 'Auto (Fastest Fallback)', available: hasGemini || hasOllamaCloud || hasOpenRouter || hasOpenAI, requiresKey: false, models: ['smart-failover'], defaultModel: 'smart-failover' },
         { id: 'gemini', label: 'Google Gemini', available: hasGemini, requiresKey: true, models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], defaultModel: 'gemini-3.5-flash-lite' },
+        { id: 'ollama', label: 'Ollama Cloud', available: hasOllamaCloud, requiresKey: true, models: ['deepseek-v4.1-flash', 'gemma4:31b', 'kimi-k3', 'mimo-v2.6-flash'], defaultModel: 'deepseek-v4.1-flash' },
         { id: 'openrouter', label: 'OpenRouter', available: hasOpenRouter, requiresKey: true, models: ['openai/gpt-4o-mini', 'google/gemini-2.5-flash-lite', 'meta-llama/llama-3.3-70b-instruct:free', 'openrouter/auto'], defaultModel: 'openai/gpt-4o-mini' },
-        { id: 'ollama', label: 'Ollama (Local)', available: false, requiresKey: false, models: ['qwen3.5:4b'], defaultModel: 'qwen3.5:4b' },
         { id: 'openai', label: 'OpenAI-Compatible', available: hasOpenAI, requiresKey: true, models: ['gpt-4o-mini', 'gpt-4.1-mini'], defaultModel: 'gpt-4o-mini' },
         { id: 'offline', label: 'Offline Extractive', available: true, requiresKey: false, models: ['built-in-tfidf'], defaultModel: 'built-in-tfidf' },
       ],
@@ -171,12 +188,17 @@ export async function onRequest(context) {
         if (env.GEMINI_API_KEY) {
           try { result = await callGemini(messages, '', env.GEMINI_API_KEY); } catch { /* failover */ }
         }
+        if (!result && env.OLLAMA_API_KEY) {
+          try { result = await callOllamaCloud(messages, '', env.OLLAMA_API_KEY); } catch { /* failover */ }
+        }
         if (!result && env.OPENROUTER_API_KEY) {
           result = await callOpenRouter(messages, '', env.OPENROUTER_API_KEY);
         }
         if (!result) return jsonResponse({ error: 'No live cloud provider configured.' }, 503);
       } else if (provider === 'gemini') {
         result = await callGemini(messages, model, headerKey || env.GEMINI_API_KEY || '');
+      } else if (provider === 'ollama') {
+        result = await callOllamaCloud(messages, model, headerKey || env.OLLAMA_API_KEY || '');
       } else if (provider === 'openrouter') {
         result = await callOpenRouter(messages, model, headerKey || env.OPENROUTER_API_KEY || '');
       } else if (provider === 'openai') {
