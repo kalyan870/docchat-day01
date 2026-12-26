@@ -198,7 +198,17 @@ export async function onRequest(context) {
       } else if (provider === 'gemini') {
         result = await callGemini(messages, model, headerKey || env.GEMINI_API_KEY || '');
       } else if (provider === 'ollama') {
-        result = await callOllamaCloud(messages, model, headerKey || env.OLLAMA_API_KEY || '');
+        try {
+          result = await callOllamaCloud(messages, model, headerKey || env.OLLAMA_API_KEY || '');
+        } catch (err) {
+          if (String(err.message).includes('402') && env.GEMINI_API_KEY) {
+            result = await callGemini(messages, '', env.GEMINI_API_KEY);
+          } else if (String(err.message).includes('402') && env.OPENROUTER_API_KEY) {
+            result = await callOpenRouter(messages, '', env.OPENROUTER_API_KEY);
+          } else {
+            throw err;
+          }
+        }
       } else if (provider === 'openrouter') {
         result = await callOpenRouter(messages, model, headerKey || env.OPENROUTER_API_KEY || '');
       } else if (provider === 'openai') {

@@ -145,7 +145,17 @@ export default async function handler(req, res) {
     } else if (provider === 'gemini') {
       result = await callGemini(messages, model, headerKey || process.env.GEMINI_API_KEY || '');
     } else if (provider === 'ollama') {
-      result = await callOllamaCloud(messages, model, headerKey || process.env.OLLAMA_API_KEY || '');
+      try {
+        result = await callOllamaCloud(messages, model, headerKey || process.env.OLLAMA_API_KEY || '');
+      } catch (err) {
+        if (String(err.message).includes('402') && process.env.GEMINI_API_KEY) {
+          result = await callGemini(messages, '', process.env.GEMINI_API_KEY);
+        } else if (String(err.message).includes('402') && process.env.OPENROUTER_API_KEY) {
+          result = await callOpenRouter(messages, '', process.env.OPENROUTER_API_KEY);
+        } else {
+          throw err;
+        }
+      }
     } else if (provider === 'openrouter') {
       result = await callOpenRouter(messages, model, headerKey || process.env.OPENROUTER_API_KEY || '');
     } else if (provider === 'openai') {
