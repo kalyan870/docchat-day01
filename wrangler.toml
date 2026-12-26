@@ -1,0 +1,8 @@
+name = "day-01-doc-chat"
+compatibility_date = "2025-11-01"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "docchat-db"
+database_id = "cd376587-5cef-4e7e-bebb-b9d3d0852635"
