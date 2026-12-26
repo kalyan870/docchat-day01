@@ -9,6 +9,7 @@ import {
   Download,
   FilePlus2,
   FileText,
+  Gauge,
   Globe,
   Moon,
   Network,
@@ -31,10 +32,12 @@ import { Folder3D } from './components/Folder3D';
 import { Tilt3DCard } from './components/Tilt3DCard';
 import { Architecture3DModal } from './components/Architecture3DModal';
 import { KnowledgeGraphModal } from './components/KnowledgeGraphModal';
+import { ScaleLabModal } from './components/ScaleLabModal';
 import { HighlightedExcerpt } from './components/HighlightedExcerpt';
 import { ProviderDropdown } from './components/ProviderDropdown';
 import { extractPdfText } from './lib/pdf';
 import { buildFollowUpQuestions } from './lib/followups';
+import { runCriticAgent, runPlannerAgent } from './lib/multiAgent';
 import {
   buildGroundedSystemPrompt,
   buildOfflineExtractiveAnswer,
@@ -206,6 +209,7 @@ export function App(): React.ReactElement {
   const [folderHovered, setFolderHovered] = useState(false);
   const [show3DModal, setShow3DModal] = useState(false);
   const [showGraphModal, setShowGraphModal] = useState(false);
+  const [showLabModal, setShowLabModal] = useState(false);
   const [lastQuery, setLastQuery] = useState('');
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   const [streamedText, setStreamedText] = useState('');
@@ -521,6 +525,10 @@ export function App(): React.ReactElement {
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
       const fullContent = data.message?.content || 'No response returned.';
+      const latencyMs = data.latencyMs ?? Math.round(performance.now() - started);
+      const resolvedProvider = data.provider || providerToUse;
+      const plannerStep = runPlannerAgent(question, sources);
+      const verification = runCriticAgent(fullContent, sources, latencyMs, String(resolvedProvider));
       const msgId = `a-${Date.now()}`;
       setMessages((prev) => [
         ...prev,
@@ -529,9 +537,11 @@ export function App(): React.ReactElement {
           role: 'assistant',
           content: fullContent,
           sources,
-          provider: data.provider || providerToUse,
+          provider: resolvedProvider,
           model: data.model || selectedModel,
-          latencyMs: data.latencyMs ?? Math.round(performance.now() - started),
+          latencyMs,
+          groundingScore: verification.groundingScore,
+          agentSteps: [plannerStep, ...verification.steps],
           createdAt: new Date().toISOString(),
         },
       ]);
@@ -905,6 +915,23 @@ export function App(): React.ReactElement {
               <span>Graph</span>
             </motion.button>
 
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.04, y: -1 }}
+              whileTap={{ scale: 0.96, y: 1 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+              onClick={() => setShowLabModal(true)}
+              title="Open 10K Scale, Multi-Agent & Cost Lab"
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-b-2 px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                dark
+                  ? 'border-emerald-400/35 border-b-emerald-700/60 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                  : 'border-emerald-200 border-b-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+              }`}
+            >
+              <Gauge className="h-3.5 w-3.5" />
+              <span>Lab</span>
+            </motion.button>
+
             <button
               type="button"
               onClick={() => setShowSettingsModal(true)}
@@ -1100,6 +1127,22 @@ export function App(): React.ReactElement {
                           </div>
 
                           <div className="flex items-center gap-2">
+                            {msg.groundingScore !== undefined && (
+                              <span
+                                title={
+                                  msg.agentSteps
+                                    ?.map((s) => `${s.agent} (${s.durationMs}ms): ${s.summary}`)
+                                    .join('\n') || 'Verified by Planner → Synthesizer → Critic'
+                                }
+                                className={`hidden rounded-full border px-2 py-0.5 font-mono text-[10px] tabular-nums sm:inline-flex ${
+                                  msg.groundingScore >= 60
+                                    ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300'
+                                    : 'border-amber-400/35 bg-amber-500/15 text-amber-300'
+                                }`}
+                              >
+                                3-agent · {msg.groundingScore}%
+                              </span>
+                            )}
                             {msg.latencyMs !== undefined && (
                               <span className={`inline-flex items-center gap-1 font-mono text-[11px] tabular-nums ${t.subtle}`}>
                                 <Zap className="h-3 w-3" />
@@ -1380,6 +1423,15 @@ export function App(): React.ReactElement {
         charCount={documents.reduce((sum, d) => sum + d.charCount, 0)}
         liveProvidersCount={readyCount}
         messageCount={messages.length}
+        dark={dark}
+      />
+
+      {/* Engineering Lab — 10K Scale Benchmark, Multi-Agent & Cost Optimizer */}
+      <ScaleLabModal
+        open={showLabModal}
+        onClose={() => setShowLabModal(false)}
+        documents={documents}
+        messages={messages}
         dark={dark}
       />
 
