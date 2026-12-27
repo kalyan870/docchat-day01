@@ -1,5 +1,13 @@
 # Day 01 — DocChat (Local Ollama RAG)
 
+<!-- live-demo:start -->
+[![Live Demo](https://img.shields.io/badge/LIVE_DEMO-Open_App-087F6D?style=for-the-badge)](https://docchat-day01.vercel.app)
+
+🌐 **Live App:** [https://docchat-day01.vercel.app](https://docchat-day01.vercel.app)
+
+<!-- live-demo:end -->
+
+
 A clean, local-first **Chat with your docs** workspace built for Day 01 of the 30-Day AI Builders Hub. Powered directly by your running **Ollama** models (`qwen3.5:4b` default) with zero paid API keys.
 
 ## Quickstart
