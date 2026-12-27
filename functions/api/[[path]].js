@@ -98,6 +98,27 @@ async function callOpenRouter(messages, model, apiKey, baseUrl = 'https://openro
   };
 }
 
+async function callNvidia(messages, model, apiKey) {
+  const targetModel = model && model !== 'smart-failover' ? model : 'nvidia/nemotron-3.5-lightning-30b-a3b';
+  const resp = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: targetModel,
+      messages,
+      temperature: 0.2,
+      max_tokens: 700,
+      chat_template_kwargs: { enable_thinking: false },
+    }),
+  });
+  if (!resp.ok) throw new Error(`NVIDIA error (${resp.status})`);
+  const data = await resp.json();
+  return { provider: 'nvidia', model: data.model || targetModel, content: data?.choices?.[0]?.message?.content || '' };
+}
+
 async function callOllamaCloud(messages, model, apiKey) {
   const targetModel = model && model !== 'smart-failover' ? model : 'deepseek-v4.1-flash';
   const resp = await fetch('https://ollama.com/api/chat', {
@@ -128,6 +149,7 @@ export async function onRequest(context) {
       runtime: 'cloudflare-pages-functions',
       d1Bound: Boolean(env.DB),
       geminiConfigured: Boolean(env.GEMINI_API_KEY),
+      nvidiaConfigured: Boolean(env.NVIDIA_API_KEY),
       ollamaConfigured: Boolean(env.OLLAMA_API_KEY),
       openrouterConfigured: Boolean(env.OPENROUTER_API_KEY),
     });
@@ -135,13 +157,15 @@ export async function onRequest(context) {
 
   if (subPath === 'providers' && request.method === 'GET') {
     const hasGemini = Boolean(env.GEMINI_API_KEY);
+    const hasNvidia = Boolean(env.NVIDIA_API_KEY);
     const hasOllamaCloud = Boolean(env.OLLAMA_API_KEY);
     const hasOpenRouter = Boolean(env.OPENROUTER_API_KEY);
     const hasOpenAI = Boolean(env.OPENAI_API_KEY);
     return jsonResponse({
       providers: [
-        { id: 'auto', label: 'Auto (Fastest Fallback)', available: hasGemini || hasOllamaCloud || hasOpenRouter || hasOpenAI, requiresKey: false, models: ['smart-failover'], defaultModel: 'smart-failover' },
+        { id: 'auto', label: 'Auto (Fastest Fallback)', available: hasGemini || hasNvidia || hasOllamaCloud || hasOpenRouter || hasOpenAI, requiresKey: false, models: ['smart-failover'], defaultModel: 'smart-failover' },
         { id: 'gemini', label: 'Google Gemini', available: hasGemini, requiresKey: true, models: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], defaultModel: 'gemini-3.5-flash-lite' },
+        { id: 'nvidia', label: 'NVIDIA NIM', available: hasNvidia, requiresKey: true, models: ['nvidia/nemotron-3.5-lightning-30b-a3b'], defaultModel: 'nvidia/nemotron-3.5-lightning-30b-a3b' },
         { id: 'ollama', label: 'Ollama Cloud', available: hasOllamaCloud, requiresKey: true, models: ['deepseek-v4.1-flash', 'gemma4:31b', 'kimi-k3', 'mimo-v2.6-flash'], defaultModel: 'deepseek-v4.1-flash' },
         { id: 'openrouter', label: 'OpenRouter', available: hasOpenRouter, requiresKey: true, models: ['openai/gpt-4o-mini', 'google/gemini-2.5-flash-lite', 'meta-llama/llama-3.3-70b-instruct:free', 'openrouter/auto'], defaultModel: 'openai/gpt-4o-mini' },
         { id: 'openai', label: 'OpenAI-Compatible', available: hasOpenAI, requiresKey: true, models: ['gpt-4o-mini', 'gpt-4.1-mini'], defaultModel: 'gpt-4o-mini' },
@@ -188,6 +212,9 @@ export async function onRequest(context) {
         if (env.GEMINI_API_KEY) {
           try { result = await callGemini(messages, '', env.GEMINI_API_KEY); } catch { /* failover */ }
         }
+        if (!result && env.NVIDIA_API_KEY) {
+          try { result = await callNvidia(messages, '', env.NVIDIA_API_KEY); } catch { /* failover */ }
+        }
         if (!result && env.OLLAMA_API_KEY) {
           try { result = await callOllamaCloud(messages, '', env.OLLAMA_API_KEY); } catch { /* failover */ }
         }
@@ -197,6 +224,8 @@ export async function onRequest(context) {
         if (!result) return jsonResponse({ error: 'No live cloud provider configured.' }, 503);
       } else if (provider === 'gemini') {
         result = await callGemini(messages, model, headerKey || env.GEMINI_API_KEY || '');
+      } else if (provider === 'nvidia') {
+        result = await callNvidia(messages, model, headerKey || env.NVIDIA_API_KEY || '');
       } else if (provider === 'ollama') {
         try {
           result = await callOllamaCloud(messages, model, headerKey || env.OLLAMA_API_KEY || '');

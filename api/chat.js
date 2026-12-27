@@ -1,6 +1,36 @@
 const DEFAULT_GEMINI_MODEL = process.env.DEFAULT_GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const DEFAULT_NVIDIA_MODEL = process.env.DEFAULT_NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b';
 const DEFAULT_OPENROUTER_MODEL = process.env.DEFAULT_OPENROUTER_MODEL || 'openai/gpt-4o-mini';
 const DEFAULT_OLLAMA_CLOUD_MODEL = process.env.DEFAULT_OLLAMA_CLOUD_MODEL || 'deepseek-v4.1-flash';
+
+async function callNvidia(messages, model, apiKey) {
+  if (!apiKey) throw new Error('NVIDIA key not configured on server.');
+  const targetModel = model && model !== 'smart-failover' ? model : DEFAULT_NVIDIA_MODEL;
+  const resp = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: targetModel,
+      messages,
+      temperature: 0.2,
+      max_tokens: 700,
+      chat_template_kwargs: { enable_thinking: false },
+    }),
+  });
+  if (!resp.ok) {
+    const t = await resp.text().catch(() => '');
+    throw new Error(`NVIDIA error (${resp.status}): ${t.slice(0, 180)}`);
+  }
+  const data = await resp.json();
+  return {
+    provider: 'nvidia',
+    model: data.model || targetModel,
+    content: data?.choices?.[0]?.message?.content || '',
+  };
+}
 
 async function callOllamaCloud(messages, model, apiKey) {
   if (!apiKey) throw new Error('Ollama Cloud key not configured on server.');
@@ -123,6 +153,13 @@ export default async function handler(req, res) {
           errors.push(`gemini: ${err.message}`);
         }
       }
+      if (!result && process.env.NVIDIA_API_KEY) {
+        try {
+          result = await callNvidia(messages, '', process.env.NVIDIA_API_KEY);
+        } catch (err) {
+          errors.push(`nvidia: ${err.message}`);
+        }
+      }
       if (!result && process.env.OLLAMA_API_KEY) {
         try {
           result = await callOllamaCloud(messages, '', process.env.OLLAMA_API_KEY);
@@ -144,6 +181,8 @@ export default async function handler(req, res) {
       }
     } else if (provider === 'gemini') {
       result = await callGemini(messages, model, headerKey || process.env.GEMINI_API_KEY || '');
+    } else if (provider === 'nvidia') {
+      result = await callNvidia(messages, model, headerKey || process.env.NVIDIA_API_KEY || '');
     } else if (provider === 'ollama') {
       try {
         result = await callOllamaCloud(messages, model, headerKey || process.env.OLLAMA_API_KEY || '');

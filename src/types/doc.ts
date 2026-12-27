@@ -1,4 +1,4 @@
-export type ProviderId = 'auto' | 'gemini' | 'openrouter' | 'ollama' | 'openai' | 'offline';
+export type ProviderId = 'auto' | 'gemini' | 'nvidia' | 'openrouter' | 'ollama' | 'openai' | 'offline';
 
 export interface ProviderInfo {
   id: ProviderId;
